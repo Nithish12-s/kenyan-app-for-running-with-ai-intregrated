@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kenyan Coach — AI Running Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ───────────── SETUP SCREEN ───────────── -->
+<div id="setup-screen" class="screen active">
+  <div class="setup-bg">
+    <div class="bg-stripe s1"></div>
+    <div class="bg-stripe s2"></div>
+    <div class="bg-stripe s3"></div>
+  </div>
+  <div class="setup-content">
+    <div class="logo-lockup">
+      <div class="logo-mark">KC</div>
+      <div class="logo-text">
+        <span class="logo-title">KENYAN COACH</span>
+        <span class="logo-sub">AI Running Intelligence</span>
+      </div>
+    </div>
+    <h1 class="hero-headline">Train like<br/><em>Iten.</em></h1>
+    <p class="hero-body">Connect your Strava, enter your API keys, and get Kenyan-method coaching powered by Claude AI — tailored to your actual runs.</p>
+
+    <div class="setup-card">
+      <div class="setup-step">
+        <span class="step-num">01</span>
+        <div class="step-body">
+          <label>Anthropic API Key</label>
+          <input type="password" id="anthropic-key" placeholder="sk-ant-..." />
+          <p class="hint">Get yours at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a></p>
+        </div>
+      </div>
+      <div class="setup-step">
+        <span class="step-num">02</span>
+        <div class="step-body">
+          <label>Strava Access Token</label>
+          <input type="password" id="strava-token" placeholder="Your Strava access token" />
+          <p class="hint">
+            Get it from <a href="https://www.strava.com/settings/api" target="_blank">strava.com/settings/api</a> → 
+            <a href="https://developers.strava.com/docs/authentication/" target="_blank">Auth docs</a>
+          </p>
+        </div>
+      </div>
+      <div class="setup-step">
+        <span class="step-num">03</span>
+        <div class="step-body">
+          <label>Your Goal Race</label>
+          <div class="radio-group">
+            <label class="radio-opt"><input type="radio" name="goal" value="5K" /> 5K</label>
+            <label class="radio-opt"><input type="radio" name="goal" value="10K" checked /> 10K</label>
+            <label class="radio-opt"><input type="radio" name="goal" value="Half Marathon" /> Half Marathon</label>
+            <label class="radio-opt"><input type="radio" name="goal" value="Procam Slam" /> Procam Slam</label>
+          </div>
+        </div>
+      </div>
+      <div class="setup-step">
+        <span class="step-num">04</span>
+        <div class="step-body">
+          <label>Weeks to Race Day</label>
+          <input type="number" id="weeks-to-race" placeholder="e.g. 24" min="4" max="52" value="24" />
+        </div>
+      </div>
+      <button class="btn-primary" onclick="startApp()">
+        <span>Start Training</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      </button>
+      <p id="setup-error" class="error-msg"></p>
+    </div>
+
+    <div class="demo-note">
+      <strong>No Strava token?</strong> Click "Start Training" with empty token to load with demo data.
+    </div>
+  </div>
+</div>
+
+<!-- ───────────── MAIN APP ───────────── -->
+<div id="app-screen" class="screen">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark sm">KC</div>
+      <span>Kenyan Coach</span>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="nav-item active" onclick="showTab('dashboard', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </button>
+      <button class="nav-item" onclick="showTab('analysis', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Run Analysis
+      </button>
+      <button class="nav-item" onclick="showTab('plan', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Training Plan
+      </button>
+      <button class="nav-item" onclick="showTab('coach', this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Ask Coach
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn-logout" onclick="logout()">← Back to Setup</button>
+    </div>
+  </aside>
+
+  <!-- Main content -->
+  <main class="main-content">
+
+    <!-- DASHBOARD TAB -->
+    <div id="tab-dashboard" class="tab active">
+      <div class="tab-header">
+        <h2>Dashboard</h2>
+        <button class="btn-refresh" onclick="loadStravaData()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Refresh Strava
+        </button>
+      </div>
+
+      <div id="loading-bar" class="loading-bar hidden">
+        <div class="loading-fill"></div>
+        <span id="loading-text">Fetching your runs…</span>
+      </div>
+
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">Total Runs</span>
+          <span class="stat-value" id="stat-runs">—</span>
+          <span class="stat-sub">last 90 days</span>
+        </div>
+        <div class="stat-card accent">
+          <span class="stat-label">Total Distance</span>
+          <span class="stat-value" id="stat-distance">—</span>
+          <span class="stat-sub">kilometres</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Avg Pace</span>
+          <span class="stat-value" id="stat-pace">—</span>
+          <span class="stat-sub">min/km</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Weekly Volume</span>
+          <span class="stat-value" id="stat-weekly">—</span>
+          <span class="stat-sub">km avg/week</span>
+        </div>
+      </div>
+
+      <div class="section-title">Recent Runs</div>
+      <div id="runs-list" class="runs-list">
+        <div class="empty-state">Hit "Refresh Strava" to load your runs</div>
+      </div>
+    </div>
+
+    <!-- ANALYSIS TAB -->
+    <div id="tab-analysis" class="tab">
+      <div class="tab-header">
+        <h2>Run Analysis</h2>
+        <button class="btn-primary sm" onclick="analyzeRuns()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Analyze with AI
+        </button>
+      </div>
+      <div id="analysis-output" class="ai-output">
+        <div class="ai-placeholder">
+          <div class="ai-icon">🇰🇪</div>
+          <p>Load your Strava runs on the Dashboard tab, then hit "Analyze with AI" to get your Kenyan Coach breakdown.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRAINING PLAN TAB -->
+    <div id="tab-plan" class="tab">
+      <div class="tab-header">
+        <h2>Training Plan</h2>
+        <button class="btn-primary sm" onclick="generatePlan()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Generate Plan
+        </button>
+      </div>
+      <div class="plan-meta" id="plan-meta"></div>
+      <div id="plan-output" class="ai-output">
+        <div class="ai-placeholder">
+          <div class="ai-icon">📋</div>
+          <p>Hit "Generate Plan" to get a personalized Kenyan-method training plan based on your Strava data and race goal.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- COACH CHAT TAB -->
+    <div id="tab-coach" class="tab">
+      <div class="tab-header">
+        <h2>Ask Coach</h2>
+      </div>
+      <div id="chat-messages" class="chat-messages">
+        <div class="chat-msg ai">
+          <div class="msg-avatar">KC</div>
+          <div class="msg-bubble">
+            Habari! I'm your Kenyan Coach. Ask me anything about your training, pacing, nutrition, race strategy, or shoe selection. I have context from your Strava data. Twende! 🇰🇪
+          </div>
+        </div>
+      </div>
+      <div class="chat-input-bar">
+        <input type="text" id="chat-input" placeholder="Ask your coach anything…" onkeydown="if(event.key==='Enter') sendChat()" />
+        <button class="btn-send" onclick="sendChat()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="strava.js"></script>
+<script src="coach.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
